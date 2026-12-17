@@ -19,6 +19,19 @@ for (const [label,width,height] of [['iphone',390,844], ['android-small',320,740
     await expect(page.locator('html')).toHaveAttribute('lang','ms');
   });
 }
+for (const width of [320, 800]) {
+  test('navigation stays within ' + width + 'px with larger text', async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.route('**/*', r => r.request().url().startsWith(origin) ? r.continue() : r.abort());
+    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hero-headline')).toBeVisible();
+    await page.addStyleTag({ content: 'html { font-size: 115%; }' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  });
+}
 test('deep links and protected account boundary work on the Worker', async ({ page, request }, info) => {
   await page.setViewportSize({ width:390,height:844 });
   await page.route('**/*', r => r.request().url().startsWith(origin) ? r.continue() : r.abort());
