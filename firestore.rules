@@ -1,0 +1,301 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Primitives ===
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Bootstrapped admin (moesaffin@gmail.com) strictly gated on email_verified == true
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'moesaffin@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // === Blueprint Validation Helpers ===
+    function isValidAdminRecord(data, targetUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'grantedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == targetUid &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.role == 'admin' &&
+        data.grantedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'mode', 'streakDays', 'completedTodayCount',
+          'waterMl', 'waterGoalMl', 'moveGoalMinutes', 'connectedDeviceCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'mode', 'streakDays', 'completedTodayCount',
+          'waterMl', 'waterGoalMl', 'moveGoalMinutes', 'connectedDeviceCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.mode in ['personal', 'student', 'family', 'sakinah', 'senior', 'campus'] &&
+        data.streakDays is int &&
+        data.streakDays >= 0 &&
+        data.streakDays <= 36500 &&
+        data.completedTodayCount is int &&
+        data.completedTodayCount >= 0 &&
+        data.completedTodayCount <= 20 &&
+        data.waterMl is int &&
+        data.waterMl >= 0 &&
+        data.waterMl <= 20000 &&
+        data.waterGoalMl is int &&
+        data.waterGoalMl >= 250 &&
+        data.waterGoalMl <= 5000 &&
+        data.moveGoalMinutes is int &&
+        data.moveGoalMinutes >= 5 &&
+        data.moveGoalMinutes <= 240 &&
+        data.connectedDeviceCount is int &&
+        data.connectedDeviceCount >= 0 &&
+        data.connectedDeviceCount <= 50 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'consentGranted', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'consentGranted', 'linkedHealthcareEmail', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.consentGranted is bool &&
+        (!data.keys().hasAny(['linkedHealthcareEmail']) || (
+          data.linkedHealthcareEmail is string &&
+          data.linkedHealthcareEmail.size() <= 160
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationSetting(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'pillar', 'enabled', 'timeOfDay', 'intervalMinutes', 'label', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'pillar', 'enabled', 'timeOfDay', 'intervalMinutes', 'label', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.pillar in ['move', 'rest', 'hydrate'] &&
+        data.enabled is bool &&
+        data.timeOfDay is string &&
+        data.timeOfDay.size() == 5 &&
+        data.timeOfDay.matches('^[0-2][0-9]:[0-5][0-9]$') &&
+        data.intervalMinutes is int &&
+        data.intervalMinutes >= 15 &&
+        data.intervalMinutes <= 1440 &&
+        data.label is string &&
+        data.label.size() >= 1 &&
+        data.label.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWellnessLog(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'date', 'category', 'metric', 'value', 'unit', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'date', 'category', 'metric', 'value', 'unit', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.date is string &&
+        data.date.size() == 10 &&
+        data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.category in ['move', 'rest', 'hydrate', 'steps', 'sleep'] &&
+        data.metric is string &&
+        data.metric.size() >= 1 &&
+        data.metric.size() <= 120 &&
+        (data.value is int || data.value is float) &&
+        data.value >= 0 &&
+        data.value <= 500000 &&
+        data.unit is string &&
+        data.unit.size() >= 1 &&
+        data.unit.size() <= 32 &&
+        data.source is string &&
+        data.source.size() >= 1 &&
+        data.source.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connectivity probe document
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // Admins collection
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().grantedAt == request.time &&
+        (
+          isAdmin() ||
+          (isBootstrappedAdmin() && request.auth.uid == adminUid && incoming().email == 'moesaffin@gmail.com')
+        );
+      allow update: if isValidId(adminUid) &&
+        isAdmin() &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'grantedAt']) &&
+        incoming().grantedAt == request.time;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // User Wellness Summary Profiles (non-PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'mode', 'streakDays', 'completedTodayCount',
+          'waterMl', 'waterGoalMl', 'moveGoalMinutes', 'connectedDeviceCount', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Isolated PII & Consent Subcollection
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+        allow create: if isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'account' &&
+          isOwner(userId) &&
+          isValidPrivateAccount(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'account' &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidPrivateAccount(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'email', 'consentGranted', 'linkedHealthcareEmail', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Customizable Browser Push Notification Settings
+      match /notificationSettings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+        allow create: if isValidId(userId) &&
+          isValidId(settingId) &&
+          isOwner(userId) &&
+          isValidNotificationSetting(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidId(settingId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidNotificationSetting(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().pillar == existing().pillar &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'enabled', 'timeOfDay', 'intervalMinutes', 'label', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(settingId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Wellness & Wearable Summary Logs
+      match /wellnessLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+        allow create: if isValidId(userId) &&
+          isValidId(logId) &&
+          isOwner(userId) &&
+          isValidWellnessLog(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidId(logId) &&
+          (isOwner(userId) || isAdmin()) &&
+          isValidWellnessLog(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'category', 'metric', 'value', 'unit', 'source', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}

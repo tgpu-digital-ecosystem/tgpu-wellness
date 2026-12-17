@@ -1,8 +1,177 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#063F35"><title>TGPU Wellness | Create account</title><link rel="stylesheet" href=""><style>
-*{box-sizing:border-box}body{margin:0;background:#F8F6F0;color:#172521;font:16px system-ui,sans-serif}main{max-width:470px;margin:5vh auto 7vh;padding:clamp(22px,5vw,38px);background:#fff;border:1px solid #e7e3d7;border-radius:22px;box-shadow:0 14px 36px #063F3512}h1{font-size:clamp(27px,5vw,35px);color:#063F35;margin:12px 0}p{line-height:1.65;color:#40564c}label{display:block;margin:17px 0 7px;font-weight:700}input{width:100%;padding:14px;border:1px solid #a9bdb1;border-radius:10px;font:inherit}button,.main-action{display:block;width:100%;border:0;border-radius:10px;background:#063F35;color:white;padding:15px;font:inherit;font-weight:750;cursor:pointer;margin-top:22px;text-align:center;text-decoration:none}button.secondary{background:#eaf1eb;color:#063F35}.switch{margin-top:24px;padding-top:19px;border-top:1px solid #e7e3d7;text-align:center}.switch a,.back,.small-link{color:#0B5A4C;font-weight:750}.small-link{display:inline-block;margin-top:18px}.back{display:inline-block;margin-bottom:12px;text-decoration:none}#status{min-height:24px;margin-top:16px;white-space:pre-wrap}#signed{display:none}.note{font-size:13px;color:#607167}.brand{display:flex;align-items:center;gap:10px;color:#063F35;font-weight:800}.brand img{width:42px;height:42px;object-fit:contain}button:disabled{opacity:.55}html[lang=ar] main,html[lang=ar] main *{font-family:"Noto Kufi Arabic",sans-serif!important}@media(max-width:500px){main{margin:0;min-height:100vh;border-radius:0}}
-</style></head><body><main><a href="/" class="back" data-auth-i18n="back">← Home</a><div class="brand"><img src="/favicon.ico" alt="">TGPU Wellness</div><h1 data-auth-i18n="heading">Create your account</h1><p data-auth-i18n="intro">New to TGPU Wellness? Register here. Verify your email before signing in.</p>
-<section id="guest"><form id="account-form"><label for="email" data-auth-i18n="email">Email address</label><input id="email" type="email" autocomplete="email" required><label for="password" data-auth-i18n="password">Password</label><input id="password" type="password" minlength="12" autocomplete="new-password" required><button id="sign-in" type="submit" data-auth-i18n="submit">Create account</button></form>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#103B2C" />
+    <title>TGPU Wellness | Connect Firebase Account</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fafaf6;
+        color: #101410;
+        font: 16px/1.6 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+      main {
+        max-width: 540px;
+        margin: 6vh auto 8vh;
+        padding: clamp(22px, 5vw, 38px);
+        background: #ffffff;
+        border: 1px solid rgba(16, 20, 16, 0.09);
+        border-radius: 24px;
+        box-shadow: 0 14px 36px rgba(16, 59, 44, 0.08);
+      }
+      h1 {
+        font-size: clamp(25px, 4.5vw, 32px);
+        color: #103b2c;
+        margin: 12px 0 6px;
+        line-height: 1.2;
+      }
+      p {
+        color: #47554d;
+        margin: 8px 0;
+      }
+      .back {
+        display: inline-block;
+        margin-bottom: 14px;
+        color: #0b5a4c;
+        font-weight: 700;
+        text-decoration: none;
+        font-size: 14px;
+      }
+      .brand {
+        font-weight: 800;
+        color: #103b2c;
+        font-size: 15px;
+      }
+      .btn-primary,
+      .main-action,
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 18px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        margin-top: 16px;
+      }
+      .btn-primary,
+      .main-action {
+        background: #103b2c;
+        color: #ffffff;
+      }
+      .btn-secondary {
+        background: #eef4ef;
+        color: #103b2c;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .card {
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 16px;
+        background: #fafaf6;
+        border: 1px solid rgba(16, 20, 16, 0.08);
+      }
+      .admin-card {
+        display: none;
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 16px;
+        background: rgba(221, 245, 216, 0.45);
+        border: 1px solid rgba(5, 150, 105, 0.3);
+      }
+      .meta {
+        font-size: 13px;
+        color: #65736a;
+      }
+      #signed {
+        display: none;
+      }
+      #status {
+        min-height: 24px;
+        margin-top: 16px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+        font-size: 12px;
+        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      th {
+        text-align: left;
+        padding: 8px;
+        color: #65736a;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="/" class="back">← Back to TGPU Wellness</a>
+      <div class="brand">TGPU Wellness · Firebase Authentication</div>
+      <h1>Create or Link Account</h1>
+      <p>
+        Sign in once with your Google account to create your Firestore profile and sync wellness routines. Admin account: <strong>moesaffin@gmail.com</strong>.
+      </p>
 
-<div class="switch"><span data-auth-i18n="switchPrompt">Already have an account?</span> <a href="/account.html" data-auth-i18n="switchLink">Sign in</a></div></section>
-<section id="signed"><p id="signed-email"></p><a class="main-action" href="/" data-auth-i18n="continue">Continue to learning</a><button id="sign-out" class="secondary" type="button" data-auth-i18n="signout">Sign out</button></section>
-<p id="status" role="status" aria-live="polite"></p><p class="note" data-auth-i18n="note">Password must contain at least 12 characters.</p></main><script src="/account.js?v=2" defer></script></body></html>
+      <section id="guest">
+        <button id="google-sign-in" type="button" class="btn-primary">
+          <span>Continue with Google (Firebase)</span>
+        </button>
+      </section>
+
+      <section id="signed">
+        <div class="card">
+          <p id="signed-email" style="font-weight: 700; color: #101410; margin: 0"></p>
+          <p id="role-badge" class="meta" style="margin: 4px 0 0; font-weight: 700"></p>
+        </div>
+
+        <div id="admin-panel" class="admin-card">
+          <p style="font-weight: 700; color: #103b2c; margin: 0">
+            Admin Directory Oversight (moesaffin@gmail.com)
+          </p>
+          <button id="load-admin-users" type="button" class="btn-secondary">
+            Load Synced Users
+          </button>
+          <table>
+            <thead>
+              <tr>
+                <th>Profile</th>
+                <th>Mode</th>
+                <th>Streak</th>
+                <th>Today</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-body"></tbody>
+          </table>
+        </div>
+
+        <a class="main-action" href="/">Open TGPU Wellness App →</a>
+        <button id="sign-out" type="button" class="btn-secondary">Sign out</button>
+      </section>
+
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/account.js?v=3"></script>
+  </body>
+</html>

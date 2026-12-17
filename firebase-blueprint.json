@@ -1,0 +1,257 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Elevated administrator access record provisioned for approved workspace admins.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin user.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Gmail address granted admin oversight.",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role label for elevated oversight."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin record was stored."
+        }
+      },
+      "required": ["uid", "email", "role", "grantedAt"]
+    },
+    "UserWellnessProfile": {
+      "title": "UserWellnessProfile",
+      "description": "Non-PII daily wellness summary and streak rhythm synced per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["personal", "student", "family", "sakinah", "senior", "campus"]
+        },
+        "streakDays": {
+          "type": "integer"
+        },
+        "completedTodayCount": {
+          "type": "integer"
+        },
+        "waterMl": {
+          "type": "integer"
+        },
+        "waterGoalMl": {
+          "type": "integer"
+        },
+        "moveGoalMinutes": {
+          "type": "integer"
+        },
+        "connectedDeviceCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "mode",
+        "streakDays",
+        "completedTodayCount",
+        "waterMl",
+        "waterGoalMl",
+        "moveGoalMinutes",
+        "connectedDeviceCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateAccount": {
+      "title": "UserPrivateAccount",
+      "description": "Isolated PII & consent record stored strictly in owner/admin split subcollection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "consentGranted": {
+          "type": "boolean"
+        },
+        "linkedHealthcareEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "consentGranted", "createdAt", "updatedAt"]
+    },
+    "NotificationReminderSetting": {
+      "title": "NotificationReminderSetting",
+      "description": "Customizable browser reminder preferences for Move, Rest, and Hydrate.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pillar": {
+          "type": "string",
+          "enum": ["move", "rest", "hydrate"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "timeOfDay": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "intervalMinutes": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "pillar",
+        "enabled",
+        "timeOfDay",
+        "intervalMinutes",
+        "label",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WellnessLogEntry": {
+      "title": "WellnessLogEntry",
+      "description": "Synced movement, sleep, steps, and hydration log summary (excludes private Feel journal text).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["move", "rest", "hydrate", "steps", "sleep"]
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "date",
+        "category",
+        "metric",
+        "value",
+        "unit",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Designated Firebase administrators (including bootstrapped admin moesaffin@gmail.com)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWellnessProfile" },
+      "description": "Non-PII wellness routine overview and streak rhythm per user."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateAccount" },
+      "description": "Isolated user PII and consent metadata (accessible only by owner or verified admin)."
+    },
+    "/users/{userId}/notificationSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/NotificationReminderSetting" },
+      "description": "Custom reminder schedules for Move, Rest, and Hydrate."
+    },
+    "/users/{userId}/wellnessLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WellnessLogEntry" },
+      "description": "Synced Move, Rest, Hydrate, Steps, and Sleep summary entries."
+    }
+  }
+}

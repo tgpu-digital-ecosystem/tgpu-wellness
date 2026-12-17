@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TGPU Wellness | Healthy Habits. Meaningful Living.</title>
+  <meta name="description" content="One thoughtful space to build healthier routines, find focus, rest better and care for your wellbeing. Youth-safe, privacy-first, non-diagnostic." />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <meta name="theme-color" content="#103B2C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Wellness" />
+  <link rel="canonical" href="https://wellness.tgpu.my/" />
+  <link rel="alternate" hreflang="en" href="https://wellness.tgpu.my/" />
+  <link rel="alternate" hreflang="ms-MY" href="https://wellness.tgpu.my/" />
+  <link rel="alternate" hreflang="ar" href="https://wellness.tgpu.my/" />
+  <link rel="alternate" hreflang="x-default" href="https://wellness.tgpu.my/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_MY" />
+  <meta property="og:site_name" content="TGPU Wellness" />
+  <meta property="og:url" content="https://wellness.tgpu.my/" />
+  <meta property="og:title" content="TGPU Wellness | Healthy Habits. Meaningful Living." />
+  <meta property="og:description" content="One thoughtful space for students and families to build healthier routines across Move, Rest, Hydrate, Focus, Feel, and Learn." />
+  <meta property="og:image" content="https://wellness.tgpu.my/wellness-whatsapp-preview.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TGPU Wellness | Healthy Habits. Meaningful Living." />
+  <meta name="twitter:description" content="Build healthier routines across Move, Rest, Hydrate, Focus, Feel, and Learn — privacy-first and non-diagnostic." />
+  <meta name="twitter:image" content="https://wellness.tgpu.my/wellness-whatsapp-preview.jpg" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/tgpu-naturals-favicon-32.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/tgpu-feedback.css?v=1" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('tgpu_wellness_theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+        var lang = localStorage.getItem('tgpu_wellness_lang');
+        if (lang === 'ar') {
+          document.documentElement.lang = 'ar';
+          document.documentElement.dir = 'rtl';
+        } else if (lang === 'ms') {
+          document.documentElement.lang = 'ms';
+          document.documentElement.dir = 'ltr';
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "TGPU Wellness",
+      "url": "https://wellness.tgpu.my/",
+      "applicationCategory": "HealthApplication",
+      "operatingSystem": "All",
+      "description": "Student and family wellbeing companion supporting healthier daily routines across Move, Rest, Hydrate, Focus, Feel, and Learn.",
+      "inLanguage": ["en", "ms-MY", "ar"],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "MYR"
+      }
+    }
+  </script>
+</head>
+<body class="bg-[#FAFAF6] text-[#101410] dark:bg-[#0B140F] dark:text-[#F2F6F3] antialiased selection:bg-[#D9F56C] selection:text-[#103B2C]">
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+  <script src="/tgpu-feedback.js?v=1" data-app="wellness" data-version="wellness-2.0"></script>
+</body>
+</html>
