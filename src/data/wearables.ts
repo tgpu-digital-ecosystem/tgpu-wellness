@@ -1,15 +1,5 @@
 import { WearablePlatformSpec } from '../types';
 
-export const HEALTHCARE_OS_AUDIT = {
-  wellnessOrigin: 'https://wellness.tgpu.my',
-  healthcareOrigin: 'https://healthcare.tgpu.tech',
-  healthcareRepoStatus: 'Private repository (tgpu-innovation-labs/tgpu-healthcare-ai-hydrogen) — HTTP 404 from public inspection',
-  verifiedEndpointProbe: 'healthcare.tgpu.tech serves isolated CSP connect-src https://xkicsxkuwyxrlhkiptge.supabase.co',
-  wellnessAuthProject: 'mpidjwjghtpeybedmbkd.supabase.co (existing account.js & feedback widget)',
-  conclusion:
-    'Because Healthcare OS uses a separate private codebase and isolated Supabase instance, no automatic patient record linking or wearable bridge is assumed operational from this workspace. Wellness Connect implements honest Web Bluetooth GATT + validated file import locally, alongside an explicit consent-gated FHIR R4 Observation export specification ready for Healthcare OS endpoint verification.',
-};
-
 export const WEARABLE_COMPATIBILITY_MATRIX: WearablePlatformSpec[] = [
   {
     id: 'ble-standard',
@@ -18,7 +8,7 @@ export const WEARABLE_COMPATIBILITY_MATRIX: WearablePlatformSpec[] = [
     status: 'Technically feasible',
     bridgeMethod: 'Web Bluetooth API (Chrome / Edge on Android, macOS, Windows)',
     supportedMetrics: ['Heart rate (bpm)', 'Battery level (%)'],
-    notes: 'Works directly in supported Chromium browsers when user initiates pairing. Unsupported in iOS Safari and Firefox.',
+    notes: 'Experimental in compatible Chromium environments with user-initiated pairing; actual devices have not been verified here. Unsupported in iOS Safari and Firefox.',
   },
   {
     id: 'apple-watch',
@@ -32,7 +22,7 @@ export const WEARABLE_COMPATIBILITY_MATRIX: WearablePlatformSpec[] = [
   {
     id: 'health-connect',
     name: 'Android Health Connect',
-    ecosystem: 'Android 14+ / Google Play',
+    ecosystem: 'Native Android; check Health Connect availability on device',
     status: 'Requires native application',
     bridgeMethod: 'Capacitor Android + Health Connect Jetpack SDK',
     supportedMetrics: ['Steps', 'Distance', 'Exercise sessions', 'Sleep duration', 'Heart rate'],
@@ -45,7 +35,7 @@ export const WEARABLE_COMPATIBILITY_MATRIX: WearablePlatformSpec[] = [
     status: 'Requires native application',
     bridgeMethod: 'Android Health Connect bridge or Samsung Health Partner SDK',
     supportedMetrics: ['Steps', 'Sleep stages', 'Heart rate', 'Respiratory rate', 'Skin temp trends'],
-    notes: 'Consumer sync flows cleanly via Android Health Connect in a native app; direct Samsung Health SDK requires partner approval.',
+    notes: 'Native Android implementation is not shipped; verify available data and permissions on the device. Direct Samsung Health integration is not implemented.',
   },
   {
     id: 'pixel-watch',

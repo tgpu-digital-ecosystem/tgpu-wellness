@@ -43,8 +43,9 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,jpg,woff2}'],
-        navigateFallbackDenylist: [/^\/account\.html/, /^\/sign-up\.html/, /^\/reset-password\.html/, /^\/auth-confirm\.html/, /^\/kunyit-hitam/, /^\/moringa/, /^\/sacha-inchi/, /^\/tongkat-ali/, /^\/legacy-wellness/, /^\/v1/],
+        globPatterns: ['index.html', 'assets/*-*.{js,css,jpg,webp,png,woff2}', 'manifest.webmanifest', 'icon.svg', 'pwa-*.png', 'apple-touch-icon.png'],
+        globIgnores: ['**/aistudio/**', '**/*.map'],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets\/aistudio(?:\/|$)/i, /^\/firebase-applet-config\.json$/, /^\/account\.html/, /^\/sign-up\.html/, /^\/reset-password\.html/, /^\/auth-confirm\.html/, /^\/kunyit-hitam/, /^\/moringa/, /^\/sacha-inchi/, /^\/tongkat-ali/, /^\/legacy-wellness/, /^\/v1/],
       },
       devOptions: {
         enabled: true,
@@ -55,7 +56,6 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 3000,
-    allowedHosts: true,
     hmr: false,
   },
   build: {

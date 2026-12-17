@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { HABIT_PACKS } from '../data/habitPacks';
 import {
   AssignmentTask,
@@ -18,7 +18,6 @@ import {
   WellnessState,
 } from '../types';
 
-const STORAGE_KEY = 'tgpu_wellness_v2_state';
 
 function getTodayIso(): string {
   const now = new Date();
@@ -587,60 +586,6 @@ export function createDefaultState(): WellnessState {
   };
 }
 
-function loadState(): WellnessState {
-  const fallback = createDefaultState();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<WellnessState>;
-    const today = getTodayIso();
-    const merged: WellnessState = {
-      ...fallback,
-      ...parsed,
-      habits: Array.isArray(parsed.habits) && parsed.habits.length === 4 ? parsed.habits : fallback.habits,
-      checkInDates: Array.isArray(parsed.checkInDates) ? parsed.checkInDates : fallback.checkInDates,
-      reminders: { ...fallback.reminders, ...(parsed.reminders ?? {}) },
-      notificationSchedules: {
-        move: { ...fallback.notificationSchedules.move, ...(parsed.notificationSchedules?.move ?? {}) },
-        rest: { ...fallback.notificationSchedules.rest, ...(parsed.notificationSchedules?.rest ?? {}) },
-        hydrate: {
-          ...fallback.notificationSchedules.hydrate,
-          ...(parsed.notificationSchedules?.hydrate ?? {}),
-        },
-      },
-      connectedDevices: Array.isArray(parsed.connectedDevices) ? parsed.connectedDevices : [],
-      wearableReadings: Array.isArray(parsed.wearableReadings) ? parsed.wearableReadings : [],
-      syncLogs: Array.isArray(parsed.syncLogs) ? parsed.syncLogs : [],
-      syncConflictPolicy: parsed.syncConflictPolicy ?? fallback.syncConflictPolicy,
-      syncConflicts: Array.isArray(parsed.syncConflicts) ? parsed.syncConflicts : [],
-      waterHistory:
-        parsed.waterHistory && typeof parsed.waterHistory === 'object'
-          ? parsed.waterHistory
-          : { [today]: typeof parsed.waterMl === 'number' ? parsed.waterMl : fallback.waterMl },
-      healthcareConsent: {
-        ...fallback.healthcareConsent,
-        ...(parsed.healthcareConsent ?? {}),
-      },
-    };
-    if (merged.todayDate !== today) {
-      merged.waterHistory = {
-        ...merged.waterHistory,
-        [merged.todayDate]: merged.waterMl,
-        [today]: 0,
-      };
-      merged.todayDate = today;
-      merged.habits = merged.habits.map((h) => ({ ...h, completed: false }));
-      merged.waterMl = 0;
-      const completedYesterday = merged.weeklyBalance[6] ?? 0;
-      merged.weeklyBalance = [...merged.weeklyBalance.slice(1), completedYesterday];
-      merged.weeklyBalance[6] = 0;
-    }
-    return merged;
-  } catch {
-    return fallback;
-  }
-}
-
 function csvEscape(val: string | number | boolean): string {
   const str = String(val ?? '');
   if (/[",\n\r]/.test(str)) {
@@ -650,15 +595,9 @@ function csvEscape(val: string | number | boolean): string {
 }
 
 export function useWellnessState() {
-  const [state, setState] = useState<WellnessState>(loadState);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors gracefully
-    }
-  }, [state]);
+  // Guest sessions are memory-only. Do not read, copy, or clear unscoped
+  // browser records left by older builds; their account owner is unknown.
+  const [state, setState] = useState<WellnessState>(createDefaultState);
 
   const consecutiveStreakDays = useMemo(
     () => computeConsecutiveDays(state.checkInDates, state.todayDate),
@@ -1675,11 +1614,6 @@ export function useWellnessState() {
   const clearAllLocalData = useCallback(() => {
     const fresh = createDefaultState();
     setState(fresh);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
   }, []);
 
   return {

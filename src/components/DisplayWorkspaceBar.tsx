@@ -137,7 +137,7 @@ export const DisplayWorkspaceBar: React.FC<DisplayWorkspaceBarProps> = ({
               className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold text-[#47554D] transition-colors hover:text-[#103B2C] dark:border-white/12 dark:bg-[#101B14] dark:text-[#C8D5CD] dark:hover:text-[#D9F56C]"
             >
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t.controls.signIn}</span>
+              <span>{language === 'ar' ? 'وضع الضيف' : language === 'ms' ? 'Mod tetamu' : 'Guest mode'}</span>
             </a>
           )}
         </div>

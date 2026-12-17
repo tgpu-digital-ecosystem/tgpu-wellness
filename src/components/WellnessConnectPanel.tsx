@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import { validateWearableImport } from '../data/wearableImport';
+import React, { useRef, useState } from 'react';
 import {
   Watch,
   Bluetooth,
@@ -13,10 +14,8 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
-  Copy,
-  FileCode2,
 } from 'lucide-react';
-import { HEALTHCARE_OS_AUDIT, WEARABLE_COMPATIBILITY_MATRIX } from '../data/wearables';
+import { WEARABLE_COMPATIBILITY_MATRIX } from '../data/wearables';
 import {
   CompatibilityStatus,
   ConnectedDeviceRecord,
@@ -66,6 +65,7 @@ interface WellnessConnectPanelProps {
 }
 
 interface GattServerLike {
+  disconnect?: () => void;
   connected?: boolean;
   getPrimaryService: (uuid: number | string) => Promise<{
     getCharacteristic: (uuid: number | string) => Promise<{
@@ -97,8 +97,6 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
   syncLogs,
   conflictPolicy,
   syncConflicts,
-  healthcareConsent,
-  userName,
   onRegisterDevice,
   onAddReadings,
   onChangeConflictPolicy,
@@ -109,19 +107,12 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
   onSetPrimaryDevice,
   onDisconnectDevice,
   onDeleteReadings,
-  onImportToMove,
-  onImportToRest,
-  onUpdateHealthcareConsent,
-  onRevokeHealthcareConsent,
 }) => {
   const [bleStatus, setBleStatus] = useState<string>('');
   const [bleError, setBleError] = useState<string>('');
   const [bleBusy, setBleBusy] = useState(false);
   const [importStatus, setImportStatus] = useState<string>('');
   const [matrixFilter, setMatrixFilter] = useState<'all' | CompatibilityStatus>('all');
-  const [recipientEmail, setRecipientEmail] = useState(healthcareConsent.linkedAccountEmail ?? '');
-  const [showFhirPreview, setShowFhirPreview] = useState(false);
-  const [copiedFhir, setCopiedFhir] = useState(false);
   const [liveDeviceIds, setLiveDeviceIds] = useState<string[]>([]);
   const [syncingDeviceId, setSyncingDeviceId] = useState<string | null>(null);
   const liveServersRef = useRef<Map<string, GattServerLike>>(new Map());
@@ -152,12 +143,13 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
       const nowIso = new Date().toISOString();
 
       let batteryPercent: number | null = null;
+      let listening = false;
       const newReadings: WearableReading[] = [];
 
-      if (device.gatt) {
+      if (!device.gatt) throw new Error('Device did not provide a Bluetooth GATT connection.');
+      {
         const server = await device.gatt.connect();
-        liveServersRef.current.set(deviceId, server);
-        setLiveDeviceIds((prev) => (prev.includes(deviceId) ? prev : [...prev, deviceId]));
+
         try {
           const batterySvc = await server.getPrimaryService(0x180f);
           const batteryChar = await batterySvc.getCharacteristic(0x2a19);
@@ -188,9 +180,10 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
 
           if (hrChar.startNotifications && hrChar.addEventListener) {
             await hrChar.startNotifications();
+            listening = true;
             hrChar.addEventListener('characteristicvaluechanged', (ev: Event) => {
               const target = ev.target as { value?: DataView } | null;
-              if (!target?.value) return;
+              if (!target?.value || target.value.byteLength < 2 || ((target.value.getUint8(0) & 1) && target.value.byteLength < 3)) return;
               const bpm = parseHeartRate(target.value);
               const ts = new Date().toISOString();
               onAddReadings([
@@ -208,8 +201,14 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
             });
           }
         } catch {
-          // HR notification could not start immediately
+          // A connection without active notifications is not live HR pairing.
         }
+        if (!listening) {
+          server.disconnect?.();
+          throw new Error('This device did not start supported heart-rate notifications.');
+        }
+        liveServersRef.current.set(deviceId, server);
+        setLiveDeviceIds((prev) => (prev.includes(deviceId) ? prev : [...prev, deviceId]));
       }
 
       onRegisterDevice({
@@ -246,123 +245,32 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
     if (!file) return;
 
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as {
-        deviceName?: string;
-        platformId?: string;
-        readings?: Array<{
-          metric: WearableReading['metric'];
-          value: number;
-          unit?: string;
-          recordedAt: string;
-          stages?: {
-            deepMinutes?: number;
-            remMinutes?: number;
-            lightMinutes?: number;
-          };
-        }>;
-      };
-
-      if (!Array.isArray(parsed.readings) || parsed.readings.length === 0) {
-        setImportStatus('Invalid file: expected a JSON object with a non-empty "readings" array.');
+      if (file.size > 512 * 1024) {
+        setImportStatus('Import not accepted: choose a JSON file under 512 KB.');
         return;
       }
-
-      const deviceName = (parsed.deviceName || file.name.replace(/\.json$/i, '')).slice(0, 60);
-      const deviceId = `import-${deviceName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      const parsed = validateWearableImport(await file.text());
+      const deviceName = parsed.deviceName || file.name.replace(/\.json$/i, '').slice(0, 60) || 'Imported readings';
+      // A file is user-supplied evidence, not a paired or verified device.
+      const deviceId = 'file-' + (deviceName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0,50) || 'unnamed');
       const nowIso = new Date().toISOString();
-
+      const normalized: WearableReading[] = parsed.readings.map((r) => ({
+        ...r, id: crypto.randomUUID(), deviceId, deviceName, importedAt: nowIso,
+      }));
       onRegisterDevice({
-        id: deviceId,
-        name: deviceName,
-        platformId: parsed.platformId || 'file-import',
-        transport: 'file-import',
-        connectedAt: nowIso,
-        lastSyncAt: nowIso,
-        batteryPercent: null,
+        id: deviceId, name: deviceName, platformId: 'file-import', transport: 'file-import',
+        connectedAt: nowIso, lastSyncAt: nowIso, batteryPercent: null,
         isPrimary: devices.length === 0,
-        permissions: {
-          stepsAndMovement: true,
-          sleep: true,
-          heartRate: true,
-        },
+        permissions: { stepsAndMovement: false, sleep: false, heartRate: false },
       });
-
-      const validMetrics = new Set<WearableReading['metric']>([
-        'heart_rate_bpm',
-        'steps',
-        'sleep_minutes',
-        'battery_percent',
-        'spo2_percent',
-      ]);
-
-      const normalized: WearableReading[] = parsed.readings
-        .filter((r) => validMetrics.has(r.metric) && typeof r.value === 'number' && Number.isFinite(r.value) && r.recordedAt)
-        .map((r, i) => ({
-          id: `imp-${Date.now()}-${i}`,
-          deviceId,
-          deviceName,
-          metric: r.metric,
-          value: r.value,
-          unit:
-            r.unit ||
-            (r.metric === 'heart_rate_bpm'
-              ? 'bpm'
-              : r.metric === 'steps'
-              ? 'steps'
-              : r.metric === 'sleep_minutes'
-              ? 'min'
-              : '%'),
-          recordedAt: r.recordedAt,
-          importedAt: nowIso,
-        }));
-
       const { added, deduplicated } = onAddReadings(normalized);
-
-      // Sync authorised measurements into Move and Rest pillars
-      const latestSteps = normalized.find((r) => r.metric === 'steps');
-      if (latestSteps && latestSteps.value > 0) {
-        const estimatedWalkMin = Math.max(5, Math.round(latestSteps.value / 100));
-        onImportToMove(
-          'walk',
-          `Imported wearable activity (${latestSteps.value.toLocaleString()} steps)`,
-          estimatedWalkMin,
-          deviceName
-        );
-      }
-
-      const rawSleepWithStages = parsed.readings.find(
-        (r) => r.metric === 'sleep_minutes' && r.value > 0
-      );
-      if (rawSleepWithStages) {
-        const hrs = (rawSleepWithStages.value / 60).toFixed(1);
-        const st = rawSleepWithStages.stages;
-        const normalizedStages =
-          st &&
-          (typeof st.deepMinutes === 'number' ||
-            typeof st.remMinutes === 'number' ||
-            typeof st.lightMinutes === 'number')
-            ? {
-                deepMinutes: Math.max(0, Number(st.deepMinutes ?? 0)),
-                remMinutes: Math.max(0, Number(st.remMinutes ?? 0)),
-                lightMinutes: Math.max(0, Number(st.lightMinutes ?? 0)),
-              }
-            : undefined;
-        onImportToRest(
-          '23:00',
-          '06:30',
-          false,
-          `Imported ${hrs}h sleep duration from ${deviceName}`,
-          deviceName,
-          normalizedStages
-        );
-      }
+      // Do not infer walk duration or fabricate sleep start/end from totals.
 
       setImportStatus(
         `Processed ${normalized.length} reading(s) from ${deviceName}: ${added} added, ${deduplicated} duplicate(s) skipped.`
       );
     } catch {
-      setImportStatus('Could not parse JSON file. Ensure valid UTF-8 JSON with "readings".');
+      setImportStatus('Import not accepted. Use valid metric, unit, value and ISO timestamp fields for each reading.');
     } finally {
       e.target.value = '';
     }
@@ -412,47 +320,6 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
     .filter((r) => r.metric === 'heart_rate_bpm')
     .slice(0, 10)
     .reverse();
-
-  const fhirBundle = useMemo(() => {
-    const observations = readings.slice(0, 20).map((r) => ({
-      resourceType: 'Observation',
-      status: 'final',
-      category: [
-        {
-          coding: [
-            {
-              system: 'http://terminology.hl7.org/CodeSystem/observation-category',
-              code: 'activity',
-              display: 'Consumer Wellness Observation (Non-Diagnostic)',
-            },
-          ],
-        },
-      ],
-      code: {
-        text: r.metric,
-      },
-      effectiveDateTime: r.recordedAt,
-      valueQuantity: {
-        value: r.value,
-        unit: r.unit,
-      },
-      device: {
-        display: r.deviceName,
-      },
-    }));
-
-    return {
-      resourceType: 'Bundle',
-      type: 'collection',
-      meta: {
-        tag: [{ code: 'non-diagnostic-consumer-wellness' }],
-      },
-      subjectDisplay: userName,
-      consentGranted: healthcareConsent.consentGranted,
-      consentTimestamp: healthcareConsent.consentGrantedAt,
-      entry: observations.map((resource) => ({ resource })),
-    };
-  }, [readings, userName, healthcareConsent]);
 
   const filteredMatrix = WEARABLE_COMPATIBILITY_MATRIX.filter(
     (item) => matrixFilter === 'all' || item.status === matrixFilter
@@ -748,154 +615,15 @@ export const WellnessConnectPanel: React.FC<WellnessConnectPanelProps> = ({
         />
       </div>
 
-      {/* Healthcare OS Audit & Explicit Consent Interoperability Bridge */}
-      <div className="rounded-3xl border border-black/8 bg-white p-6 dark:border-white/10 dark:bg-[#101B14]">
-        <div className="flex flex-col justify-between gap-4 border-b border-black/8 pb-5 dark:border-white/10 lg:flex-row lg:items-start">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#059669] dark:text-[#D9F56C]">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>TGPU Healthcare OS Interoperability Audit &amp; Consent Bridge</span>
-            </div>
-            <h2 className="mt-1.5 text-xl font-bold text-[#101410] dark:text-[#F2F6F3]">
-              Wearable → Personal Wellness → Explicit Consent → Authorised Healthcare OS
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#65736A] dark:text-[#A9B8AF]">
-              <strong>Audit finding:</strong> {HEALTHCARE_OS_AUDIT.conclusion}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowFhirPreview((s) => !s)}
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border border-black/15 px-4 text-xs font-semibold dark:border-white/15"
-          >
-            <FileCode2 className="h-4 w-4" aria-hidden="true" />
-            <span>{showFhirPreview ? 'Hide FHIR R4 Preview' : 'Inspect FHIR R4 Bundle'}</span>
-          </button>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-7">
-            <label className="block text-xs font-semibold text-[#47554D] dark:text-[#C8D5CD]">
-              Authorised Healthcare OS Recipient Account (Optional — requires verified identity match)
-              <input
-                type="email"
-                value={recipientEmail}
-                onChange={(e) => setRecipientEmail(e.target.value)}
-                placeholder="clinician-or-patient-id@healthcare.tgpu.my"
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-black/15 bg-[#FAFAF6] px-3.5 text-base dark:border-white/15 dark:bg-[#15241C]"
-              />
-            </label>
-
-            <div className="flex flex-wrap gap-4 pt-1 text-xs">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={healthcareConsent.shareMoveSummary}
-                  onChange={() =>
-                    onUpdateHealthcareConsent({
-                      shareMoveSummary: !healthcareConsent.shareMoveSummary,
-                    })
-                  }
-                  className="h-4 w-4 accent-[#059669]"
-                />
-                <span>Include Move summary</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={healthcareConsent.shareRestSummary}
-                  onChange={() =>
-                    onUpdateHealthcareConsent({
-                      shareRestSummary: !healthcareConsent.shareRestSummary,
-                    })
-                  }
-                  className="h-4 w-4 accent-[#059669]"
-                />
-                <span>Include Rest summary</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={healthcareConsent.shareWearableObservations}
-                  onChange={() =>
-                    onUpdateHealthcareConsent({
-                      shareWearableObservations: !healthcareConsent.shareWearableObservations,
-                    })
-                  }
-                  className="h-4 w-4 accent-[#059669]"
-                />
-                <span>Include FHIR Wearable Observations</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between rounded-2xl bg-[#FAFAF6] p-4 text-xs dark:bg-[#15241C] lg:col-span-5">
-            <div>
-              <p className="font-bold text-[#101410] dark:text-[#F2F6F3]">
-                Consent Status:{' '}
-                <span className={healthcareConsent.consentGranted ? 'text-[#059669] dark:text-[#D9F56C]' : 'text-[#65736A]'}>
-                  {healthcareConsent.consentGranted ? 'Local Consent Draft Armed' : 'Not Linked (Default Private)'}
-                </span>
-              </p>
-              <p className="mt-1 text-[#65736A] dark:text-[#A9B8AF]">
-                No automatic sharing is active. Private Feel journals are excluded from Healthcare OS sharing.
-              </p>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              {!healthcareConsent.consentGranted ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateHealthcareConsent({
-                      linkedAccountEmail: recipientEmail.trim() || null,
-                      consentGranted: true,
-                      consentGrantedAt: new Date().toISOString(),
-                    })
-                  }
-                  className="min-h-[42px] rounded-xl bg-[#103B2C] px-4 text-xs font-semibold text-white dark:bg-[#D9F56C] dark:text-[#101410]"
-                >
-                  Save Explicit Consent Draft
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onRevokeHealthcareConsent}
-                  className="min-h-[42px] rounded-xl border border-red-500/30 px-4 text-xs font-semibold text-red-700 dark:text-red-400"
-                >
-                  Revoke Consent Immediately
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {showFhirPreview && (
-          <div className="mt-5 rounded-2xl bg-[#101B14] p-4 text-xs text-[#D9E5DD]">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-semibold text-[#D9F56C]">
-                FHIR R4 Observation Bundle (Client Preview — Non-Diagnostic)
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(JSON.stringify(fhirBundle, null, 2));
-                  setCopiedFhir(true);
-                  setTimeout(() => setCopiedFhir(false), 1800);
-                }}
-                className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-white"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                <span>{copiedFhir ? 'Copied' : 'Copy JSON'}</span>
-              </button>
-            </div>
-            <pre className="max-h-56 overflow-auto font-mono text-[11px] leading-relaxed">
-              {JSON.stringify(fhirBundle, null, 2)}
-            </pre>
-          </div>
-        )}
-      </div>
+      <section className="rounded-3xl border border-black/8 bg-white p-6 dark:border-white/10 dark:bg-[#101B14]">
+        <h2 className="flex items-center gap-2 text-lg font-bold">
+          <ShieldCheck className="h-5 w-5 text-[#059669]" aria-hidden="true" />
+          Healthcare OS connection
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#65736A] dark:text-[#BBD0C2]">
+          Not connected. Wellness does not send records to Healthcare OS. Verified account linking and revocable consent are required before sharing can be enabled. Private journals are outside the planned sharing scope.
+        </p>
+      </section>
 
       {/* Honest Device Compatibility Matrix */}
       <div className="rounded-3xl border border-black/8 bg-white p-6 dark:border-white/10 dark:bg-[#101B14]">

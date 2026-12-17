@@ -21,7 +21,8 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && request.auth.token.email_verified == true &&
+        request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
     function isOwner(userId) {
@@ -32,31 +33,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // Bootstrapped admin (moesaffin@gmail.com) strictly gated on email_verified == true
-    function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'moesaffin@gmail.com';
-    }
-
-    function isAdmin() {
-      return isBootstrappedAdmin() || (
-        isVerifiedUser() &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
-    }
+    // No delegated or client-provisioned administration. Platform operators
+    // are not allowed to inspect, modify, or delete a user's wellness data.
 
     // === Blueprint Validation Helpers ===
-    function isValidAdminRecord(data, targetUid) {
-      return data.keys().hasAll(['uid', 'email', 'role', 'grantedAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'role', 'grantedAt']) &&
-        isValidId(data.uid) &&
-        data.uid == targetUid &&
-        data.email is string &&
-        data.email.size() >= 3 &&
-        data.email.size() <= 160 &&
-        data.role == 'admin' &&
-        data.grantedAt is timestamp;
-    }
-
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll([
           'uid', 'displayName', 'mode', 'streakDays', 'completedTodayCount',
@@ -98,17 +78,14 @@ service cloud.firestore {
 
     function isValidPrivateAccount(data, userId) {
       return data.keys().hasAll(['uid', 'email', 'consentGranted', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'consentGranted', 'linkedHealthcareEmail', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'consentGranted', 'createdAt', 'updatedAt']) &&
         isValidId(data.uid) &&
         data.uid == userId &&
         data.email is string &&
         data.email.size() >= 3 &&
         data.email.size() <= 160 &&
-        data.consentGranted is bool &&
-        (!data.keys().hasAny(['linkedHealthcareEmail']) || (
-          data.linkedHealthcareEmail is string &&
-          data.linkedHealthcareEmail.size() <= 160
-        )) &&
+        data.email == request.auth.token.email &&
+        data.consentGranted == false &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -166,36 +143,14 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    // Connectivity probe document
-    match /test/connection {
-      allow get: if isSignedIn();
-      allow list, write: if false;
-    }
-
-    // Admins collection
     match /admins/{adminUid} {
-      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isValidId(adminUid) &&
-        isValidAdminRecord(incoming(), adminUid) &&
-        incoming().grantedAt == request.time &&
-        (
-          isAdmin() ||
-          (isBootstrappedAdmin() && request.auth.uid == adminUid && incoming().email == 'moesaffin@gmail.com')
-        );
-      allow update: if isValidId(adminUid) &&
-        isAdmin() &&
-        isValidAdminRecord(incoming(), adminUid) &&
-        incoming().uid == existing().uid &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'grantedAt']) &&
-        incoming().grantedAt == request.time;
-      allow delete: if isValidId(adminUid) && isAdmin();
+      allow read, write: if false;
     }
 
     // User Wellness Summary Profiles (non-PII)
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
 
       allow create: if isValidId(userId) &&
         isOwner(userId) &&
@@ -204,7 +159,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow update: if isValidId(userId) &&
-        (isOwner(userId) || isAdmin()) &&
+        isOwner(userId) &&
         isValidUserProfile(incoming(), userId) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
@@ -214,12 +169,12 @@ service cloud.firestore {
           'waterMl', 'waterGoalMl', 'moveGoalMinutes', 'connectedDeviceCount', 'updatedAt'
         ]);
 
-      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow delete: if isValidId(userId) && isOwner(userId);
 
       // Isolated PII & Consent Subcollection
       match /private/{docId} {
-        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
-        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
 
         allow create: if isValidId(userId) &&
           isValidId(docId) &&
@@ -232,7 +187,7 @@ service cloud.firestore {
         allow update: if isValidId(userId) &&
           isValidId(docId) &&
           docId == 'account' &&
-          (isOwner(userId) || isAdmin()) &&
+          isOwner(userId) &&
           isValidPrivateAccount(incoming(), userId) &&
           incoming().uid == existing().uid &&
           incoming().createdAt == existing().createdAt &&
@@ -241,13 +196,13 @@ service cloud.firestore {
             'email', 'consentGranted', 'linkedHealthcareEmail', 'updatedAt'
           ]);
 
-        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
       }
 
       // Customizable Browser Push Notification Settings
       match /notificationSettings/{settingId} {
-        allow get: if isValidId(userId) && isValidId(settingId) && (isOwner(userId) || isAdmin());
-        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow list: if isOwner(userId);
 
         allow create: if isValidId(userId) &&
           isValidId(settingId) &&
@@ -258,7 +213,7 @@ service cloud.firestore {
 
         allow update: if isValidId(userId) &&
           isValidId(settingId) &&
-          (isOwner(userId) || isAdmin()) &&
+          isOwner(userId) &&
           isValidNotificationSetting(incoming(), userId) &&
           incoming().uid == existing().uid &&
           incoming().pillar == existing().pillar &&
@@ -268,13 +223,13 @@ service cloud.firestore {
             'enabled', 'timeOfDay', 'intervalMinutes', 'label', 'updatedAt'
           ]);
 
-        allow delete: if isValidId(userId) && isValidId(settingId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
       }
 
       // Wellness & Wearable Summary Logs
       match /wellnessLogs/{logId} {
-        allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
-        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId);
 
         allow create: if isValidId(userId) &&
           isValidId(logId) &&
@@ -285,7 +240,7 @@ service cloud.firestore {
 
         allow update: if isValidId(userId) &&
           isValidId(logId) &&
-          (isOwner(userId) || isAdmin()) &&
+          isOwner(userId) &&
           isValidWellnessLog(incoming(), userId) &&
           incoming().uid == existing().uid &&
           incoming().createdAt == existing().createdAt &&
@@ -294,7 +249,7 @@ service cloud.firestore {
             'date', 'category', 'metric', 'value', 'unit', 'source', 'updatedAt'
           ]);
 
-        allow delete: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
       }
     }
   }

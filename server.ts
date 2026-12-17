@@ -20,16 +20,14 @@ async function startServer() {
 
   // Health endpoint for deployment checks
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'tgpu-wellness', timestamp: new Date().toISOString() });
+    res.set('Cache-Control', 'no-store').json({ ok: true, service: 'tgpu-wellness', accountMode: 'guest-preview', clinicalExchange: false });
   });
 
-  // Expose public Firebase Web SDK configuration for static auth pages (/account.html, /sign-up.html)
-  app.get('/firebase-applet-config.json', (_req, res) => {
-    const cfgPath = path.join(__dirname, 'firebase-applet-config.json');
-    if (fs.existsSync(cfgPath)) {
-      return res.sendFile(cfgPath);
-    }
-    return res.status(404).json({ error: 'Firebase configuration not found' });
+  app.use((req, res, next) => {
+    if (req.path === '/firebase-applet-config.json') return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Wellness cloud accounts are not enabled' });
+    if (/^\/assets\/aistudio(?:\/|$)/i.test(req.path)) return res.status(404).set('Cache-Control', 'no-store').json({ error: 'Not found' });
+    if (req.path === '/api' || req.path.startsWith('/api/')) return res.status(404).set('Cache-Control', 'no-store').json({ error: 'Not found' });
+    next();
   });
 
   // Serve existing static assets, account pages, product pages, and legacy routes

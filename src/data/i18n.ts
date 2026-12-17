@@ -166,7 +166,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'Move, Rest, Hydrate, and Focus — saved privately on your device.',
       subtitle:
         'Students and families can check off daily goals below with zero login required. Nothing is shared or scored punitively.',
-      privacyNote: 'Stored locally in your browser (localStorage). Pause or adjust any habit anytime.',
+      privacyNote: 'Guest entries last only while this page stays open. Pause or adjust any habit anytime.',
       progressLabel: 'habits checked in today',
       openFullDashboard: 'Open Full 6-Pillar Dashboard',
       resetDay: 'Reset today',
@@ -318,7 +318,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'Gerak, Rehat, Hidrat, dan Fokus — disimpan secara peribadi pada peranti anda.',
       subtitle:
         'Pelajar dan keluarga boleh menanda matlamat harian di bawah tanpa perlu log masuk. Tiada data dikongsi atau dihukum jika terlepas hari.',
-      privacyNote: 'Disimpan secara tempatan dalam pelayar anda (localStorage). Jeda atau ubah mana-mana tabiat bila-bila masa.',
+      privacyNote: 'Rekod tetamu hanya tersedia selagi halaman ini terbuka. Anda boleh menjeda atau mengubah tabiat pada bila-bila masa.',
       progressLabel: 'tabiat diselesaikan hari ini',
       openFullDashboard: 'Buka Papan Pemuka 6 Teras',
       resetDay: 'Tetap semula hari ini',
@@ -470,7 +470,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'الحركة، الراحة، الماء، والتركيز — محفوظة بخصوصية على جهازك.',
       subtitle:
         'يمكن للطلاب والعائلات تسجيل أهدافهم اليومية أدناه دون الحاجة لتسجيل الدخول أو مشاركة أي بيانات.',
-      privacyNote: 'تُحفظ البيانات محليًا في متصفحك (localStorage). يمكنك إيقاف أي عادة أو تعديلها في أي وقت.',
+      privacyNote: 'تبقى إدخالات الضيف ما دامت هذه الصفحة مفتوحة. يمكنك إيقاف أي عادة أو تعديلها في أي وقت.',
       progressLabel: 'عادات مكتملة اليوم',
       openFullDashboard: 'افتح لوحة التحكم الكاملة',
       resetDay: 'إعادة ضبط اليوم',

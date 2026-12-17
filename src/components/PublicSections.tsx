@@ -646,7 +646,7 @@ export const PublicSections: React.FC<PublicSectionsProps> = ({
                   )}
                   <p className="leading-relaxed text-[#B6C5BC]">
                     {state.wearableReadings.length > 0
-                      ? `${state.wearableReadings.length} verified readings stored locally on this device.`
+                      ? `${state.wearableReadings.length} readings in this guest session.`
                       : 'Only real measurements from Bluetooth pairing or validated JSON imports appear in Move & Rest.'}
                   </p>
                   <p className="text-[11px] text-[#D9F56C]">
