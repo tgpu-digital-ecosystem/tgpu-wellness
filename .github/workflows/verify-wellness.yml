@@ -72,7 +72,9 @@ jobs:
           test -s tgpu-feedback.css
           grep -Fq '<title>TGPU Wellness' index.html
           grep -Fq 'https://wellness.tgpu.my/' index.html
-          grep -Fq 'a_vibrant_detailed_promotional_banner_in_the_sam.png' v1/index.html
+          test -s wellness-whatsapp-preview.jpg
+          grep -Fq 'https://wellness.tgpu.my/wellness-whatsapp-preview.jpg' v1/index.html
+          grep -Fq 'https://wellness.tgpu.my/wellness-whatsapp-preview.jpg' index.html
           grep -Fq 'TGPU%20Wellness%20Green%20Gold%20Logo.png' v1/index.html
           for doc in kunyit-hitam moringa sacha-inchi tongkat-ali; do test -s "$doc/index.html"; done
           for js in account.js tgpu-feedback.js legacy-wellness/{app,app-base,products4}.js; do node --check "$js"; done
