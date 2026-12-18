@@ -56,6 +56,8 @@ export function computeConsecutiveDays(dates: string[], todayIso: string): numbe
   return count;
 }
 
+export type RecurringScheduleOption = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
+
 export interface PillarChartExportSelection {
   weeklyRhythmStepsSleep: boolean;
   hydration7DayArea: boolean;
@@ -84,6 +86,7 @@ export interface ReportExportOptions {
   includePrivateJournal: boolean;
   pillarCharts?: PillarChartExportSelection;
   journalInclusions?: JournalExportSelection;
+  recurringSchedule?: RecurringScheduleOption;
 }
 
 export interface WellnessReportRow {
@@ -584,6 +587,8 @@ export function createDefaultState(): WellnessState {
       shareWearableObservations: false,
     },
     activeHabitPackId: null,
+    audioEnabled: true,
+    chimeVolume: 0.8,
   };
 }
 
@@ -1682,6 +1687,14 @@ export function useWellnessState() {
     }
   }, []);
 
+  const toggleAudio = useCallback(() => {
+    setState((prev) => ({ ...prev, audioEnabled: !prev.audioEnabled }));
+  }, []);
+
+  const setChimeVolume = useCallback((chimeVolume: number) => {
+    setState((prev) => ({ ...prev, chimeVolume: Math.max(0, Math.min(1, chimeVolume)) }));
+  }, []);
+
   return {
     state,
     consecutiveStreakDays,
@@ -1726,6 +1739,8 @@ export function useWellnessState() {
     deleteWearableReadings,
     updateHealthcareConsent,
     revokeHealthcareConsent,
+    toggleAudio,
+    setChimeVolume,
     exportAllDataJson,
     exportWellnessCsv,
     exportWellnessPdf,

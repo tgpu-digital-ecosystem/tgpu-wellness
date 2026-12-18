@@ -203,6 +203,8 @@ export interface WellnessState {
   syncConflicts: SyncConflictRecord[];
   healthcareConsent: HealthcareConsentState;
   activeHabitPackId?: string | null;
+  audioEnabled: boolean;
+  chimeVolume: number;
 }
 
 export interface HabitPackSpec {

@@ -59,6 +59,7 @@ import { NotificationRemindersCard } from './NotificationRemindersCard';
 import { FirebaseAccountCard } from './FirebaseAccountCard';
 import { HydrationAreaChart } from './HydrationAreaChart';
 import { RestSleepChart } from './RestSleepChart';
+import { AIWellnessAssistantDrawer } from './AIWellnessAssistantDrawer';
 
 interface WellnessAppProps {
   t: Translations;
@@ -173,6 +174,7 @@ export const WellnessApp: React.FC<WellnessAppProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<AppTab>(initialTab);
   const [habitSub, setHabitSub] = useState<'move' | 'rest' | 'hydrate' | 'feel'>(initialHabitSub);
+  const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   const [poppedIds, setPoppedIds] = useState<DailyHabitItem['id'][]>([]);
   const prevDoneHabitsRef = useRef<Set<DailyHabitItem['id']>>(
     new Set(state.habits.filter((h) => h.completed && !h.paused).map((h) => h.id))
@@ -393,6 +395,15 @@ export const WellnessApp: React.FC<WellnessAppProps> = ({
             >
               <User className="h-4 w-4" aria-hidden="true" />
               <span>{t.app.tabs.profile}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAiAssistantOpen(true)}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#059669]/40 bg-[#059669]/10 px-3 text-xs font-bold text-[#059669] hover:bg-[#059669]/20 dark:border-[#D9F56C]/40 dark:bg-[#D9F56C]/10 dark:text-[#D9F56C]"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>AI Coach</span>
             </button>
 
             <button
@@ -1898,6 +1909,14 @@ export const WellnessApp: React.FC<WellnessAppProps> = ({
           setExportFeedback('Exported customized CSV log with selected date range, charts & journal options.');
           window.setTimeout(() => setExportFeedback(null), 4000);
         }}
+      />
+
+      {/* AI Wellness Assistant Drawer */}
+      <AIWellnessAssistantDrawer
+        open={aiAssistantOpen}
+        onClose={() => setAiAssistantOpen(false)}
+        state={state}
+        streakDays={streakDays}
       />
     </div>
   );

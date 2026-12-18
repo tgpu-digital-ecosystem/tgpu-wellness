@@ -10,13 +10,14 @@ import {
   RotateCcw,
   ShieldAlert,
   Search,
+  Repeat,
 } from 'lucide-react';
-import {
-  buildWellnessReportRows,
+import type {
   JournalExportSelection,
   PillarChartExportSelection,
   ReportExportOptions,
 } from '../hooks/useWellnessState';
+import { buildWellnessReportRows } from '../hooks/useWellnessState';
 import { WellnessState } from '../types';
 
 interface ReportCustomizationModalProps {
@@ -61,6 +62,7 @@ export const ReportCustomizationModal: React.FC<ReportCustomizationModalProps> =
     includeFocus: initialOptions?.includeFocus ?? true,
     includeWearables: initialOptions?.includeWearables ?? true,
     includePrivateJournal: initialOptions?.includePrivateJournal ?? false,
+    recurringSchedule: initialOptions?.recurringSchedule ?? 'none',
     pillarCharts: {
       weeklyRhythmStepsSleep:
         initialOptions?.pillarCharts?.weeklyRhythmStepsSleep ?? true,
@@ -172,7 +174,7 @@ export const ReportCustomizationModal: React.FC<ReportCustomizationModalProps> =
               Customize PDF &amp; CSV Wellness Report
             </h2>
             <p className="mt-0.5 text-xs text-[#65736A] dark:text-[#A9B8AF]">
-              Select exact date windows, pillar trend charts, and private journal fields before exporting.
+              Select exact date windows, pillar trend charts, journal fields, and recurring export schedules.
             </p>
           </div>
           <button
@@ -433,7 +435,46 @@ export const ReportCustomizationModal: React.FC<ReportCustomizationModalProps> =
             </div>
           </section>
 
-          {/* 4. Source & Keyword Refinement */}
+          {/* 4. Automated Recurring Export Schedule */}
+          <section className="space-y-3 border-t border-black/8 pt-4 dark:border-white/10">
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#101410] dark:text-[#F2F6F3]">
+              <Repeat className="h-4 w-4 text-[#059669] dark:text-[#D9F56C]" aria-hidden="true" />
+              <span>4. Automated Recurring Export Schedule</span>
+            </h3>
+            <p className="text-xs text-[#65736A] dark:text-[#A9B8AF]">
+              Configure automated summary generation and download reminders.
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {(
+                [
+                  { id: 'none', label: 'One-time only' },
+                  { id: 'daily', label: 'Daily' },
+                  { id: 'weekly', label: 'Weekly' },
+                  { id: 'biweekly', label: 'Every 2 Weeks' },
+                  { id: 'monthly', label: 'Monthly' },
+                ] as const
+              ).map((sched) => {
+                const active = (options.recurringSchedule ?? 'none') === sched.id;
+                return (
+                  <button
+                    key={sched.id}
+                    type="button"
+                    onClick={() => setOptions((prev) => ({ ...prev, recurringSchedule: sched.id }))}
+                    className={`min-h-[42px] rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-[#059669] bg-[#103B2C] text-white dark:border-[#D9F56C] dark:bg-[#D9F56C] dark:text-[#101410]'
+                        : 'border-black/10 bg-[#FAFAF6] text-[#47554D] dark:border-white/10 dark:bg-[#15241C] dark:text-[#C8D5CD]'
+                    }`}
+                  >
+                    {sched.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Source & Keyword Refinement */}
           <section className="flex flex-col gap-2.5 border-t border-black/8 pt-4 dark:border-white/10 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <Search
@@ -495,6 +536,9 @@ export const ReportCustomizationModal: React.FC<ReportCustomizationModalProps> =
             <div>
               <p className="font-bold text-[#101410] dark:text-[#F2F6F3]">
                 Ready to export <span className="font-mono-num">{previewRows.length}</span> records ({rangeLabel})
+                {options.recurringSchedule && options.recurringSchedule !== 'none'
+                  ? ` · Recurring: ${options.recurringSchedule}`
+                  : ''}
               </p>
               <p className="text-[11px] text-[#65736A] dark:text-[#A9B8AF]">
                 {state.userName} · {streakDays}d rhythm · {selectedChartCount} pillar chart(s) ·{' '}
