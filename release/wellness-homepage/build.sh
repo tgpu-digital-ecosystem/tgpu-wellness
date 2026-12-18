@@ -47,4 +47,15 @@ else
 fi
 cp dist/index.html "$tmp/pack/index.html"
 python3 "$release/verify.py" "$tmp/legacy/public" "$tmp/pack"
+if [[ "${WELLNESS_BROWSER_CHECK:-0}" == 1 ]]; then
+  cp "$release/browser.mjs" browser.mjs
+  if [[ "${WELLNESS_INSTALL_CHROMIUM:-0}" == 1 ]]; then
+    ./node_modules/.bin/playwright install --with-deps chromium
+  fi
+  node browser.mjs "$tmp/pack"
+fi
+if [[ "${WELLNESS_WRANGLER_DRY_RUN:-0}" == 1 ]]; then
+  printf '%s\n' "{\"name\":\"tgpu-wellness\",\"compatibility_date\":\"2026-11-03\",\"assets\":{\"directory\":\"$tmp/pack\"}}" > homepage-wrangler.jsonc
+  WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config homepage-wrangler.jsonc --dry-run --outdir "$tmp/dry-run"
+fi
 cp -a "$tmp/pack" "$out"

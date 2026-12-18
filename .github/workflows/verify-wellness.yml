@@ -11,11 +11,73 @@ jobs:
   verify:
     name: Verify dedicated Wellness website
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Checkout Wellness repository only
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Identify a homepage-only change
+        id: scope
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BASE_SHA^{commit}"; then
+            BASE_SHA="$(git merge-base HEAD origin/main)"
+          fi
+          git diff --no-renames --name-only "$BASE_SHA" HEAD > "$RUNNER_TEMP/wellness-paths"
+          if grep -q '^release/wellness-homepage/' "$RUNNER_TEMP/wellness-paths" &&
+             ! grep -Ev '^(release/wellness-homepage/|\.github/workflows/verify-wellness\.yml$)' "$RUNNER_TEMP/wellness-paths" &&
+             test -s release/wellness-homepage/build.sh; then
+            echo 'homepage=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'homepage=false' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.scope.outputs.homepage == 'true'
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        if: steps.scope.outputs.homepage == 'true'
+        with:
+          bun-version: '1.4.5'
+      - name: Build and independently test the homepage-only production artifact
+        if: steps.scope.outputs.homepage == 'true'
+        env:
+          WELLNESS_BROWSER_CHECK: '1'
+          WELLNESS_INSTALL_CHROMIUM: '1'
+          WELLNESS_WRANGLER_DRY_RUN: '1'
+        run: bash release/wellness-homepage/build.sh "$RUNNER_TEMP/wellness-homepage"
+      - name: Preserve legacy branding, routes and JavaScript checks in the staged artifact
+        if: steps.scope.outputs.homepage == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/wellness-homepage"
+          test -s account.html
+          test -s account.js
+          test -s sign-up.html
+          test -s reset-password.html
+          test -s auth-confirm.html
+          test -s robots.txt
+          test -s sitemap.xml
+          test -s 404.html
+          test -s "assets/TGPU Wellness Green Gold Logo.png"
+          test -s assets/a_vibrant_detailed_promotional_banner_in_the_sam.png
+          test -s assets/family-hero.webp
+          test -s tgpu-feedback.css
+          grep -Fq '<title>TGPU Wellness' index.html
+          grep -Fq 'https://wellness.tgpu.my/' index.html
+          grep -Fq 'a_vibrant_detailed_promotional_banner_in_the_sam.png' v1/index.html
+          grep -Fq 'TGPU%20Wellness%20Green%20Gold%20Logo.png' v1/index.html
+          for doc in kunyit-hitam moringa sacha-inchi tongkat-ali; do test -s "$doc/index.html"; done
+          for js in account.js tgpu-feedback.js legacy-wellness/{app,app-base,products4}.js; do node --check "$js"; done
       - name: Validate standalone Wellness source and assets
+        if: steps.scope.outputs.homepage != 'true'
         shell: bash
         run: |
           set -euo pipefail
