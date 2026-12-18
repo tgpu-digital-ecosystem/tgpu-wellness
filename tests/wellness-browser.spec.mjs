@@ -28,8 +28,30 @@ for (const width of [320, 800]) {
     await page.addStyleTag({ content: 'html { font-size: 115%; }' });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
-    await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+    const menu = page.getByRole('navigation', { name: 'Mobile navigation' });
+    await expect(menu).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const root = document.documentElement;
+      const width = root.clientWidth;
+      const scrollWidth = root.scrollWidth;
+      const outside = scrollWidth > width + 1
+        ? Array.from(document.body.querySelectorAll('*')).flatMap((element) => {
+            const rect = element.getBoundingClientRect();
+            const excess = Math.max(rect.right - width, -rect.left, element.scrollWidth - element.clientWidth);
+            if (!rect.width || !rect.height || excess <= 1 || !Number.isFinite(excess)) return [];
+            const style = getComputedStyle(element);
+            return [{
+              tag: element.tagName, id: element.id,
+              classes: (element.getAttribute('class') ?? '').slice(0, 180),
+              left: Math.round(rect.left), right: Math.round(rect.right),
+              clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
+              overflowX: style.overflowX, position: style.position, excess,
+            }];
+          }).sort((a, b) => b.excess - a.excess).slice(0, 20)
+        : [];
+      return { width, scrollWidth, outside };
+    });
+    expect(layout.scrollWidth, JSON.stringify(layout, null, 2)).toBeLessThanOrEqual(width+1);
   });
 }
 test('deep links and protected account boundary work on the Worker', async ({ page, request }, info) => {
