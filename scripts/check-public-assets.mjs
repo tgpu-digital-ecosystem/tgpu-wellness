@@ -25,6 +25,7 @@ assert.doesNotMatch(sw, /["']url["']\s*:\s*["'][^"']*aistudio/i);
 const code = files.filter(p => /\.js$/.test(p)).map(p => fs.readFileSync(p, 'utf8')).join('\n');
 assert.doesNotMatch(code, /aniesbakes-tgpu-bakes/i);
 assert.match(code, /Guest session/);
+assert.doesNotMatch(code, /wellness-local-sign-in-verification|VITE_WELLNESS_AUTH_TEST|Test Google Sign-In/, 'Local sign-in verifier must not ship in compiled assets');
 const manifest = JSON.parse(fs.readFileSync('dist/manifest.webmanifest', 'utf8'));
 assert.equal(manifest.display, 'standalone');
 assert.equal(manifest.start_url, '/');
