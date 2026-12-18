@@ -11,41 +11,32 @@ jobs:
   verify:
     name: Verify dedicated Wellness website
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
-      - name: Checkout Wellness repository only
-        uses: actions/checkout@v4
-      - name: Validate standalone Wellness source and assets
-        shell: bash
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run build
+      - run: bun run check:assets
+      - name: Validate retained legacy JavaScript
         run: |
-          set -euo pipefail
-          test -s public/index.html
-          test -s public/404.html
-          test -s public/tgpu-feedback.js
-          test -s public/tgpu-feedback.css
-          test -s public/assets/TGPU\ Wellness\ Green\ Gold\ Logo.png
-          test -s public/assets/a_vibrant_detailed_promotional_banner_in_the_sam.png
-          test -s public/assets/family-hero.webp
-          test -s public/robots.txt
-          test -s public/sitemap.xml
-          test -s wrangler.jsonc
           node --check public/tgpu-feedback.js
           node --check public/legacy-wellness/app.js
           node --check public/legacy-wellness/app-base.js
           node --check public/legacy-wellness/products4.js
-          node - <<'NODE'
-          const fs = require("node:fs");
-          const assert = require("node:assert/strict");
-          const html = fs.readFileSync("public/index.html", "utf8");
-          const wrangler = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
-          assert.match(html, /<title>TGPU Wellness/);
-          assert.match(html, /https:\/\/wellness\.tgpu\.my\//);
-          assert.match(html, /a_vibrant_detailed_promotional_banner_in_the_sam\.png/);
-          assert.match(html, /TGPU%20Wellness%20Green%20Gold%20Logo\.png/);
-          assert.equal(wrangler.name, "tgpu-wellness");
-          assert.equal(wrangler.assets.directory, "./public");
-          for (const p of ["public/kunyit-hitam/index.html", "public/moringa/index.html", "public/sacha-inchi/index.html", "public/tongkat-ali/index.html"]) {
-            assert.ok(fs.statSync(p).size > 0, "missing subpage: "+p);
-          }
-          console.log("PASS: standalone Wellness website, approved branding, JS, pages and Worker configuration");
-          NODE
+      - run: bun run test
+      - run: bun run test:rules
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:browser
+      - name: Validate the existing Worker release bundle without deploying
+        run: bunx wrangler deploy --dry-run --outdir /tmp/wellness-worker

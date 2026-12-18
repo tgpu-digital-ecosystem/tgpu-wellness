@@ -535,11 +535,11 @@ export const PublicSections: React.FC<PublicSectionsProps> = ({
               <button
                 type="button"
                 onClick={onOpenConnect}
-                className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-full bg-[#103B2C] px-6 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-[#D9F56C] dark:text-[#101410]"
+                className="inline-flex min-h-[46px] max-w-full min-w-0 items-center gap-2 rounded-full bg-[#103B2C] px-4 py-2 text-start text-xs sm:px-6 font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-[#D9F56C] dark:text-[#101410]"
               >
-                <Watch className="h-4 w-4" aria-hidden="true" />
-                <span>Open Wellness Connect</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <Watch className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">Open Wellness Connect</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
               <span className="text-xs text-[#65736A] dark:text-[#A9B8AF]">
                 {WEARABLE_COMPATIBILITY_MATRIX.length} ecosystems audited · Privacy &amp; consent always free
@@ -557,7 +557,7 @@ export const PublicSections: React.FC<PublicSectionsProps> = ({
                 </span>
               </div>
 
-              <div className="mt-5 flex items-center gap-5">
+              <div className="mt-5 flex flex-col items-start gap-3 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-5">
                 {/* Clean geometric smartwatch illustration */}
                 <svg
                   viewBox="0 0 120 156"
@@ -630,7 +630,7 @@ export const PublicSections: React.FC<PublicSectionsProps> = ({
                   </text>
                 </svg>
 
-                <div className="space-y-2.5 text-xs">
+                <div className="min-w-0 space-y-2.5 break-words text-xs">
                   <p className="font-bold text-[#F2F6F3]">
                     {state.connectedDevices.length > 0
                       ? `${state.connectedDevices[0].name}`
@@ -646,7 +646,7 @@ export const PublicSections: React.FC<PublicSectionsProps> = ({
                   )}
                   <p className="leading-relaxed text-[#B6C5BC]">
                     {state.wearableReadings.length > 0
-                      ? `${state.wearableReadings.length} verified readings stored locally on this device.`
+                      ? `${state.wearableReadings.length} readings in this guest session.`
                       : 'Only real measurements from Bluetooth pairing or validated JSON imports appear in Move & Rest.'}
                   </p>
                   <p className="text-[11px] text-[#D9F56C]">
@@ -675,9 +675,9 @@ export const PublicSections: React.FC<PublicSectionsProps> = ({
             <button
               type="button"
               onClick={() => onOpenModule('move')}
-              className="mt-6 inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-full bg-[#103B2C] px-6 text-xs font-semibold text-white dark:bg-[#D9F56C] dark:text-[#101410]"
+              className="mt-6 inline-flex max-w-full min-h-[46px] items-center gap-2 text-start break-words rounded-full bg-[#103B2C] px-6 text-xs font-semibold text-white dark:bg-[#D9F56C] dark:text-[#101410]"
             >
-              <span>{t.howItWorks.cta}</span>
+              <span className="min-w-0">{t.howItWorks.cta}</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

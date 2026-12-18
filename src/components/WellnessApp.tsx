@@ -1454,7 +1454,7 @@ export const WellnessApp: React.FC<WellnessAppProps> = ({
                 Assignment &amp; Exam Prep Planner
               </h2>
               <p className="mt-1 text-xs text-[#65736A] dark:text-[#A9B8AF]">
-                Organise coursework calmly — stored locally on your device.
+                Organise coursework calmly. Guest entries reset when this page reloads.
               </p>
 
               <form

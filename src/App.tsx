@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { auth } from './firebase';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
 import { DisplayWorkspaceBar } from './components/DisplayWorkspaceBar';
@@ -36,19 +34,13 @@ function getInitialLanguage(): Language {
 export function App() {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [language, setLanguage] = useState<Language>(getInitialLanguage);
-  const [viewSurface, setViewSurface] = useState<ViewSurface>('website');
-  const [appTab, setAppTab] = useState<AppTab>('today');
+  const [viewSurface, setViewSurface] = useState<ViewSurface>(() => window.location.pathname.startsWith('/app') ? 'app' : 'website');
+  const [appTab, setAppTab] = useState<AppTab>(() => window.location.pathname === '/app/connect' ? 'connect' : window.location.pathname === '/app/profile' ? 'profile' : 'today');
   const [habitSub, setHabitSub] = useState<'move' | 'rest' | 'hydrate' | 'feel'>('move');
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user);
-      setAuthReady(true);
-    });
-    return unsubscribe;
-  }, []);
+  // Accounts stay disabled in this build until the dedicated Wellness project
+  // and its deployed rules are verified. Never initialize an unrelated project.
+  const firebaseUser = null;
+  const authReady = true;
 
   const {
     state,
