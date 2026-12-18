@@ -92,8 +92,8 @@ export const Navbar: React.FC<NavbarProps> = ({ t, viewSurface, onToggleSurface 
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="border-t border-black/8 bg-[#FAFAF6] px-4 py-4 dark:border-white/10 dark:bg-[#101B14] lg:hidden">
-          <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+        <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-t border-black/8 bg-[#FAFAF6] px-4 py-4 dark:border-white/10 dark:bg-[#101B14] lg:hidden">
+          <nav className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]" aria-label="Mobile navigation">
             {navLinks.map((link) => (
               <a
                 key={link.href}
@@ -110,10 +110,10 @@ export const Navbar: React.FC<NavbarProps> = ({ t, viewSurface, onToggleSurface 
                 setMobileOpen(false);
                 onToggleSurface(viewSurface === 'website' ? 'app' : 'website');
               }}
-              className="mt-2 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#103B2C] px-4 text-sm font-semibold text-white dark:bg-[#D9F56C] dark:text-[#101410]"
+              className="mt-2 flex min-h-[46px] w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[#103B2C] px-4 py-2 text-sm font-semibold text-white dark:bg-[#D9F56C] dark:text-[#101410]"
             >
-              <span>{viewSurface === 'website' ? t.nav.openApp : t.nav.overview}</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              <span className="min-w-0">{viewSurface === 'website' ? t.nav.openApp : t.nav.overview}</span>
+              <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
           </nav>
         </div>
