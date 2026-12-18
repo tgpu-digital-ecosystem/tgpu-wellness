@@ -535,11 +535,11 @@ export const PublicSections: React.FC<PublicSectionsProps> = ({
               <button
                 type="button"
                 onClick={onOpenConnect}
-                className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-full bg-[#103B2C] px-6 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-[#D9F56C] dark:text-[#101410]"
+                className="inline-flex min-h-[46px] max-w-full min-w-0 items-center gap-2 rounded-full bg-[#103B2C] px-4 py-2 text-start text-xs sm:px-6 font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-[#D9F56C] dark:text-[#101410]"
               >
-                <Watch className="h-4 w-4" aria-hidden="true" />
-                <span>Open Wellness Connect</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <Watch className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">Open Wellness Connect</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
               <span className="text-xs text-[#65736A] dark:text-[#A9B8AF]">
                 {WEARABLE_COMPATIBILITY_MATRIX.length} ecosystems audited · Privacy &amp; consent always free
