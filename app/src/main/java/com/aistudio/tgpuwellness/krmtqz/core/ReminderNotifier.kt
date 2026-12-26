@@ -47,8 +47,17 @@ object ReminderNotifier {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .build()
-            NotificationManagerCompat.from(context).notify(System.currentTimeMillis().toInt(), notification)
-            true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+            ) return false
+            try {
+                NotificationManagerCompat.from(context).notify(System.currentTimeMillis().toInt(), notification)
+                true
+            } catch (_: SecurityException) {
+                // Permission may be revoked between the check and delivery.
+                false
+            }
         }.getOrDefault(false)
     }
 }
