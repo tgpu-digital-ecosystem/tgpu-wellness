@@ -5,6 +5,17 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+// Release credentials must refer to the existing, owner-authorized upload key.
+// There is intentionally no debug-key fallback in a release build.
+val releaseStorePath = providers.environmentVariable("RELEASE_STORE_FILE").orNull
+val releaseStorePassword = providers.environmentVariable("RELEASE_STORE_PASSWORD").orNull
+val releaseAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD").orNull
+val expectedSigner = providers.environmentVariable("RELEASE_CERT_SHA256").orNull
+    ?.replace(":", "")?.uppercase(java.util.Locale.ROOT)
+val releaseSigningComplete = listOf(releaseStorePath, releaseStorePassword, releaseAlias,
+    releaseKeyPassword, expectedSigner).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.aistudio.tgpuwellness.krmtqz"
     compileSdk = 36
@@ -20,6 +31,14 @@ android {
     }
 
     signingConfigs {
+        if (releaseSigningComplete) {
+            create("ownerRelease") {
+                storeFile = file(requireNotNull(releaseStorePath))
+                storePassword = releaseStorePassword
+                keyAlias = releaseAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
         create("debugConfig") {
             val keystoreFile = file("${rootDir}/debug.keystore")
             if (keystoreFile.exists()) {
@@ -44,9 +63,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            val keystoreFile = file("${rootDir}/debug.keystore")
-            if (keystoreFile.exists()) {
-                signingConfig = signingConfigs.getByName("debugConfig")
+            if (releaseSigningComplete) {
+                signingConfig = signingConfigs.getByName("ownerRelease")
+            } else {
+                signingConfig = null
             }
         }
     }
@@ -67,6 +87,28 @@ android {
         }
     }
 }
+
+// Check signer before packaging; no secret values are logged.
+val verifyOwnerReleaseSigner by tasks.registering {
+    doLast {
+        require(releaseSigningComplete) { "Verified original release-signing inputs are required; debug signing is not permitted." }
+        require(expectedSigner!!.matches(Regex("[0-9A-F]{64}"))) { "A pinned SHA-256 certificate is required." }
+        val keyFile = file(requireNotNull(releaseStorePath))
+        require(keyFile.isFile) { "Authorized release keystore unavailable." }
+        val keyStore = java.security.KeyStore.getInstance(
+            keyFile, requireNotNull(releaseStorePassword).toCharArray()
+        )
+        val alias = requireNotNull(releaseAlias)
+        require(keyStore.isKeyEntry(alias)) { "Release key alias unavailable." }
+        val cert = requireNotNull(keyStore.getCertificate(alias)) { "Release certificate unavailable." }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(cert.encoded).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+        require(digest == expectedSigner) { "Release certificate does not match the authorized fingerprint." }
+    }
+}
+tasks.matching { it.name in setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle", "bundleRelease", "assembleRelease") }
+    .configureEach { dependsOn(verifyOwnerReleaseSigner) }
+
 
 dependencies {
     implementation(libs.androidx.core.ktx)
