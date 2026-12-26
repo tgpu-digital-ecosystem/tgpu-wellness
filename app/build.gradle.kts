@@ -1,3 +1,7 @@
+import java.util.Locale
+import java.security.KeyStore
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -12,7 +16,7 @@ val releaseStorePassword = providers.environmentVariable("RELEASE_STORE_PASSWORD
 val releaseAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").orNull
 val releaseKeyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD").orNull
 val expectedSigner = providers.environmentVariable("RELEASE_CERT_SHA256").orNull
-    ?.replace(":", "")?.uppercase(java.util.Locale.ROOT)
+    ?.replace(":", "")?.uppercase(Locale.ROOT)
 val releaseSigningComplete = listOf(releaseStorePath, releaseStorePassword, releaseAlias,
     releaseKeyPassword, expectedSigner).all { !it.isNullOrBlank() }
 
@@ -95,13 +99,13 @@ val verifyOwnerReleaseSigner by tasks.registering {
         require(expectedSigner!!.matches(Regex("[0-9A-F]{64}"))) { "A pinned SHA-256 certificate is required." }
         val keyFile = file(requireNotNull(releaseStorePath))
         require(keyFile.isFile) { "Authorized release keystore unavailable." }
-        val keyStore = java.security.KeyStore.getInstance(
+        val keyStore = KeyStore.getInstance(
             keyFile, requireNotNull(releaseStorePassword).toCharArray()
         )
         val alias = requireNotNull(releaseAlias)
         require(keyStore.isKeyEntry(alias)) { "Release key alias unavailable." }
         val cert = requireNotNull(keyStore.getCertificate(alias)) { "Release certificate unavailable." }
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = MessageDigest.getInstance("SHA-256")
             .digest(cert.encoded).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
         require(digest == expectedSigner) { "Release certificate does not match the authorized fingerprint." }
     }
