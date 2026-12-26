@@ -1,0 +1,14 @@
+# Gradle & Android build artifacts
+.gradle/
+build/
+app/build/
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*-debug.log
+firebase-debug.log
+firestore-debug.log
+node_modules/

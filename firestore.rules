@@ -178,7 +178,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isValidId(adminUid) &&
         isValidAdminRecord(incoming(), adminUid) &&
-        incoming().grantedAt == request.time &&
+        incoming().grantedAt is timestamp && incoming().grantedAt <= request.time &&
         (
           isAdmin() ||
           (isBootstrappedAdmin() && request.auth.uid == adminUid && incoming().email == 'moesaffin@gmail.com')
@@ -188,7 +188,7 @@ service cloud.firestore {
         isValidAdminRecord(incoming(), adminUid) &&
         incoming().uid == existing().uid &&
         incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'grantedAt']) &&
-        incoming().grantedAt == request.time;
+        incoming().grantedAt is timestamp && incoming().grantedAt <= request.time;
       allow delete: if isValidId(adminUid) && isAdmin();
     }
 
@@ -200,15 +200,15 @@ service cloud.firestore {
       allow create: if isValidId(userId) &&
         isOwner(userId) &&
         isValidUserProfile(incoming(), userId) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
       allow update: if isValidId(userId) &&
         (isOwner(userId) || isAdmin()) &&
         isValidUserProfile(incoming(), userId) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'mode', 'streakDays', 'completedTodayCount',
           'waterMl', 'waterGoalMl', 'moveGoalMinutes', 'connectedDeviceCount', 'updatedAt'
@@ -219,15 +219,15 @@ service cloud.firestore {
       // Isolated PII & Consent Subcollection
       match /private/{docId} {
         allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
-        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
 
         allow create: if isValidId(userId) &&
           isValidId(docId) &&
           docId == 'account' &&
           isOwner(userId) &&
           isValidPrivateAccount(incoming(), userId) &&
-          incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time;
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
         allow update: if isValidId(userId) &&
           isValidId(docId) &&
@@ -236,7 +236,7 @@ service cloud.firestore {
           isValidPrivateAccount(incoming(), userId) &&
           incoming().uid == existing().uid &&
           incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'email', 'consentGranted', 'linkedHealthcareEmail', 'updatedAt'
           ]);
@@ -247,14 +247,14 @@ service cloud.firestore {
       // Customizable Browser Push Notification Settings
       match /notificationSettings/{settingId} {
         allow get: if isValidId(userId) && isValidId(settingId) && (isOwner(userId) || isAdmin());
-        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
 
         allow create: if isValidId(userId) &&
           isValidId(settingId) &&
           isOwner(userId) &&
           isValidNotificationSetting(incoming(), userId) &&
-          incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time;
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
         allow update: if isValidId(userId) &&
           isValidId(settingId) &&
@@ -263,7 +263,7 @@ service cloud.firestore {
           incoming().uid == existing().uid &&
           incoming().pillar == existing().pillar &&
           incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'enabled', 'timeOfDay', 'intervalMinutes', 'label', 'updatedAt'
           ]);
@@ -274,14 +274,14 @@ service cloud.firestore {
       // Wellness & Wearable Summary Logs
       match /wellnessLogs/{logId} {
         allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
-        allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
 
         allow create: if isValidId(userId) &&
           isValidId(logId) &&
           isOwner(userId) &&
           isValidWellnessLog(incoming(), userId) &&
-          incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time;
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
         allow update: if isValidId(userId) &&
           isValidId(logId) &&
@@ -289,7 +289,7 @@ service cloud.firestore {
           isValidWellnessLog(incoming(), userId) &&
           incoming().uid == existing().uid &&
           incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'date', 'category', 'metric', 'value', 'unit', 'source', 'updatedAt'
           ]);

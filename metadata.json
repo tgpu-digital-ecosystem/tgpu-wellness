@@ -1,0 +1,6 @@
+{
+  "name": "TGPU Wellness",
+  "description": "Student and family wellbeing companion supporting daily routines across Move, Rest, Hydrate, Focus, Feel, and Learn with optional AI coaching and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
